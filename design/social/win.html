@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0}
+.h{position:relative;width:1600px;height:900px;overflow:hidden;font-family:Manrope,sans-serif;color:#141414;
+ background:#F3F2F1;
+ background-image:linear-gradient(#EBC9D533 1px,transparent 1px),linear-gradient(90deg,#EBC9D533 1px,transparent 1px);
+ background-size:40px 40px}
+.ring{position:absolute;left:50%;top:50%;width:1500px;height:1500px;margin:-750px 0 0 -750px;border-radius:50%;
+ background:radial-gradient(circle,transparent 0 30%,#F7E9EE 30% 38%,transparent 38% 46%,#F7E9EE 46% 52%,transparent 52%);opacity:.9}
+.c{position:absolute;border-radius:3px}
+.mark{position:absolute;left:0;right:0;top:92px;display:flex;justify-content:center;align-items:center;gap:14px;font-size:32px;font-weight:800;letter-spacing:-0.02em}
+.copy{position:absolute;left:0;right:0;top:210px;text-align:center}
+.kicker{display:inline-flex;align-items:center;gap:12px;font-size:24px;font-weight:800;color:#fff;background:#641532;padding:12px 26px;border-radius:999px;letter-spacing:.02em}
+h1{margin:34px 0 22px;font-size:170px;line-height:.92;font-weight:800;letter-spacing:-0.05em}
+h1 span{color:#641532}
+p{margin:0 auto;font-size:32px;line-height:1.4;color:#6F6B68;font-weight:500;width:980px}
+.chips{display:flex;justify-content:center;gap:14px;margin-top:44px}
+.chip{font-size:22px;font-weight:700;padding:13px 22px;border-radius:999px;background:#fff;border:1px solid #ECEAE8;box-shadow:0 6px 18px rgba(20,20,20,.05)}
+.url{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-size:26px;font-weight:800;color:#641532}
+</style></head><body><div class="h">
+<div class="ring"></div>
+<div id="confetti"></div>
+<div class="mark"><svg height="44" viewBox="0 0 107 145"><path fill="#641532" d="M8.00 47.25 L70.88 10.21 A16 16 0 1 1 79.00 40.00 L22.00 40.00 L22.00 60.00 L99.00 60.00 L99.00 97.75 L36.12 134.79 A16 16 0 1 1 28.00 105.00 L85.00 105.00 L85.00 85.00 L8.00 85.00 Z"/></svg>Split</div>
+<div class="copy">
+ <div class="kicker">🏆&nbsp; WINNER · ARC MICROGRANTS 2</div>
+ <h1>We <span>won.</span></h1>
+ <p>Thank you, Arc. Split pays your whole team in USDC with one transaction, now or on schedule.</p>
+ <div class="chips">
+  <span class="chip">Live on Arc mainnet</span><span class="chip">Auto salaries &amp; bills</span>
+  <span class="chip">Non-custodial</span><span class="chip">Built in Arc Studio</span>
+ </div>
+</div>
+<div class="url">paywsplit.vercel.app</div>
+</div>
+<script>
+// deterministic confetti, kept to the edges so it never sits on the text
+let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647
+const colors = ['#641532', '#D99BB0', '#EBC9D5', '#A3264F', '#141414']
+const box = document.getElementById('confetti')
+for (let i = 0; i < 90; i++) {
+  let x = r() * 1600, y = r() * 900
+  if (x > 260 && x < 1340 && y > 70 && y < 860) { x = x < 800 ? r() * 240 : 1360 + r() * 240 }
+  const e = document.createElement('i'); e.className = 'c'
+  const w = 8 + r() * 14, h = r() < .5 ? w : w * 2.4
+  Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px',
+    background: colors[Math.floor(r() * colors.length)], transform: `rotate(${r() * 180}deg)`,
+    borderRadius: r() < .3 ? '50%' : '3px', opacity: .85 })
+  box.appendChild(e)
+}
+</script>
+</body></html>
