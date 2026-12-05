@@ -1,8 +1,10 @@
-# Prompt: build Split on QDay Aevum (paste everything below the line into Claude)
+# Prompt: build Diviso (formerly Split) on QDay Aevum (paste everything below the line into Claude)
 
 ---
 
-You are my senior engineer. Build **Split**, a production-quality USDC-style payment splitter, on **QDay Aevum testnet**. Build the whole thing from this prompt: smart contracts, tests, a web app, a keeper bot, an ERC-8004 agent integration, and docs. Work in phases. Stop at each **CHECKPOINT** and show me what you did before continuing.
+You are my senior engineer. Build **Diviso**, a production-quality USDC-style payment splitter, on **QDay Aevum testnet**. Build the whole thing from this prompt: smart contracts, tests, a web app, a keeper bot, an ERC-8004 agent integration, and docs. Work in phases. Stop at each **CHECKPOINT** and show me what you did before continuing.
+
+**Naming:** the product is called **Diviso**. Use "Diviso" everywhere: the app name, page titles, logo, repo name, package names, docs, README and submission text. Don't call it "Split" anywhere user-facing. The contracts are `DivisoDistributor` and `DivisoScheduler`, and the keeper agent is "Diviso Keeper". Design a new simple "D" logomark for it.
 
 I'm a beginner, so explain each step I have to do myself (wallet, faucet, deploying, env vars, hosting) as numbered click-by-click instructions.
 
@@ -39,9 +41,9 @@ I'm a beginner, so explain each step I have to do myself (wallet, faucet, deploy
 
 You may start from the starter kit, since boilerplate is allowed. If you do, keep its MIT license notice and add "Based on Aevum Starter Kit (MIT, PQA Labs)" to the README.
 
-## 2. What Split does
+## 2. What Diviso does
 
-Split lets teams, DAOs, freelancers and businesses pay many people in tUSD8 with **one transparent onchain transaction**, either now or automatically on a schedule (salaries, bills, retainers).
+Diviso lets teams, DAOs, freelancers and businesses pay many people in tUSD8 with **one transparent onchain transaction**, either now or automatically on a schedule (salaries, bills, retainers).
 
 - **Pay now:** add recipients and percentages, approve the exact total once (or sign a permit), and one transaction pays everyone at once. Either everyone is paid or nobody is.
 - **Schedule:** deposit once into an escrow contract, pick a date and time and a repeat interval. A keeper agent releases each payment when it's due, without anyone clicking. Anyone can trigger a due payment as a backup. The payer can cancel and get the unpaid remainder back.
@@ -49,7 +51,7 @@ Split lets teams, DAOs, freelancers and businesses pay many people in tUSD8 with
 
 ## 3. Smart contracts (Solidity ^0.8.24 or later that compiles for Shanghai, OpenZeppelin 5.x, Foundry)
 
-### 3.1 `SplitDistributor`: instant, atomic, non-custodial
+### 3.1 `DivisoDistributor`: instant, atomic, non-custodial
 - `constructor(address token_)`: reverts if `token_` has no code. `token` is immutable (tUSD8).
 - `distribute(string name, address[] recipients, uint16[] bps, uint256 totalAmount) returns (uint256 id)`
   - Checks: 1 to `MAX_RECIPIENTS` (50) recipients, `recipients.length == bps.length`, every bps greater than 0, bps sum exactly 10,000, no zero address, no duplicates, no recipient equal to the token or the contract, name 1 to 64 bytes, `totalAmount` greater than 0.
@@ -61,28 +63,28 @@ Split lets teams, DAOs, freelancers and businesses pay many people in tUSD8 with
 - `nonReentrant`, custom errors, full NatSpec, no owner, no admin, no upgradeability, no fees.
 - Document the known USDC-style risk: if any recipient is blocklisted, the whole distribution reverts.
 
-### 3.2 `ScheduledSplit`: escrowed scheduled and recurring payments
+### 3.2 `DivisoScheduler`: escrowed scheduled and recurring payments
 - `createSchedule(string name, address[] recipients, uint16[] bps, uint96 amountPerPayment, uint64[] dueTimes) returns (uint256 id)`
-  - Validation is the same as SplitDistributor's. `dueTimes` has 1 to `MAX_PAYMENTS` (24) entries, is strictly increasing, and the first is at least `block.timestamp`.
+  - Validation is the same as DivisoDistributor's. `dueTimes` has 1 to `MAX_PAYMENTS` (24) entries, is strictly increasing, and the first is at least `block.timestamp`.
   - Pulls the **total deposit** (`amountPerPayment * dueTimes.length`) into the contract, and also supports `createScheduleWithPermit`.
   - Emits `ScheduleCreated(id, payer, name, recipients, bps, amountPerPayment, dueTimes)`.
 - `execute(uint256 id)` is **permissionless**. It pays the next due payment (one per call) using the same bps and remainder math, increments `paidCount`, and emits `ScheduledPaymentExecuted(id, executor, index, dueTime, amounts)`. It reverts if nothing is due, the schedule is cancelled, or the schedule is complete.
 - `cancel(uint256 id)` can only be called by the payer. It refunds the unpaid remainder and emits `ScheduleCancelled(id, refund)`. Document the cancel/execute race when a payment is already due; that's permissionless by design.
 - Views: `scheduleCount()`, `getSchedule(id)` (one struct with everything the UI needs), `isDue(id)`, `nextDueTime(id)`, `remainingDeposit(id)`, `previewAmounts`.
-- If you hit stack-too-deep, use structs or `via_ir` for **this contract only** (Foundry `compilation_restrictions`). Never change `SplitDistributor`'s compiler settings.
+- If you hit stack-too-deep, use structs or `via_ir` for **this contract only** (Foundry `compilation_restrictions`). Never change `DivisoDistributor`'s compiler settings.
 
 ### 3.3 ERC-8004 integration (this is the "QDay infrastructure / ERC-8004" evidence)
 1. **Find the registries first.** Look on Aevum for deployed ERC-8004 **Identity** and **Reputation** registries: QDay docs and Discord, DoraHacks rules, and `https://github.com/erc-8004/erc-8004-contracts`. **Ask me** before assuming anything.
 2. If none are deployed on Aevum, deploy the official reference **IdentityRegistry** and **ReputationRegistry** from `erc-8004/erc-8004-contracts`, unmodified. Make them Shanghai-compatible, respect their license, and record their addresses and deploy txs. The **Validation Registry** is still being revised upstream: treat it as optional and say so.
-3. **Register the keeper as an agent.** Mint its ERC-8004 identity (ERC-721 `agentId`) with a registration JSON. Include its name ("Split Keeper"), a description, the endpoint/service it runs, and the keeper wallet address as the agent wallet, following the spec's registration file format. Host the JSON in the app at `/.well-known/` or `public/agents/split-keeper.json`.
+3. **Register the keeper as an agent.** Mint its ERC-8004 identity (ERC-721 `agentId`) with a registration JSON. Include its name ("Diviso Keeper"), a description, the endpoint/service it runs, and the keeper wallet address as the agent wallet, following the spec's registration file format. Host the JSON in the app at `/.well-known/` or `public/agents/diviso-keeper.json`.
 4. **Reputation.** After each successful `execute`, the schedule's payer can leave feedback in the app (a rating and an optional tag like "on-time"), which calls `giveFeedback` on the Reputation Registry for the keeper's `agentId`. Don't auto-generate fake feedback: only real payers, via real transactions.
-5. **UI.** Show "Executed by Split Keeper · ERC-8004 agent #<id>" on scheduled payouts, with a link to the agent's identity on the explorer and its feedback count and average read from the chain.
+5. **UI.** Show "Executed by Diviso Keeper · ERC-8004 agent #<id>" on scheduled payouts, with a link to the agent's identity on the explorer and its feedback count and average read from the chain.
 6. Write `docs/ERC8004.md`: registry addresses, the agentId, the registration JSON, the tx hashes of registration and the first real feedback, and exactly what's onchain versus off-chain.
 
 ### 3.4 Tests (Foundry; all must really pass, and paste the real summary)
-- **Unit tests:** every validation revert, the remainder math, the events, zero-balance invariants for SplitDistributor, permit paths (including permit front-run and expired permit), schedule lifecycle (create, execute each, complete), cancel refund math, execute when not due, double execute, cancel by non-payer, executor permissionlessness, and that `MAX_RECIPIENTS` and `MAX_PAYMENTS` hold under the gas limit (measure and report gas).
+- **Unit tests:** every validation revert, the remainder math, the events, zero-balance invariants for DivisoDistributor, permit paths (including permit front-run and expired permit), schedule lifecycle (create, execute each, complete), cancel refund math, execute when not due, double execute, cancel by non-payer, executor permissionlessness, and that `MAX_RECIPIENTS` and `MAX_PAYMENTS` hold under the gas limit (measure and report gas).
 - **Fuzz tests:** bps vectors summing to 10,000 and amounts up to 2^96. The amounts always sum to the total and nobody gets more than their share plus the remainder.
-- **Invariant tests:** ScheduledSplit's balance equals the sum of remaining deposits.
+- **Invariant tests:** DivisoScheduler's balance equals the sum of remaining deposits.
 - Use a mock token **with permit**, kept in `test/` only. Also add a fork test against real tUSD8 on a Shanghai fork if the RPC allows it.
 - Run **Slither**, fix or document every Medium/High finding, and write `docs/SECURITY.md` with the threat model and findings.
 
@@ -91,7 +93,7 @@ Split lets teams, DAOs, freelancers and businesses pay many people in tUSD8 with
 ## 4. Web app (Vite + React 18 + TypeScript + Tailwind + wagmi v2 + viem v2 + ConnectKit or RainbowKit)
 
 - Define the Aevum chain with viem `defineChain` using the section 1 values. Set legacy tx type for writes, and pass `chain` explicitly on every write.
-- **Config is env-driven:** `VITE_CHAIN_ID`, `VITE_RPC_URL`, `VITE_TOKEN_ADDRESS`, `VITE_SPLIT_DISTRIBUTOR_ADDRESS`, `VITE_SPLIT_DISTRIBUTOR_DEPLOY_BLOCK`, `VITE_SCHEDULED_SPLIT_ADDRESS`, `VITE_SCHEDULED_SPLIT_DEPLOY_BLOCK`, `VITE_ERC8004_IDENTITY`, `VITE_ERC8004_REPUTATION`, `VITE_KEEPER_AGENT_ID`. Validate them at startup, and show a clear "not configured" screen if any are missing or invalid. Never crash.
+- **Config is env-driven:** `VITE_CHAIN_ID`, `VITE_RPC_URL`, `VITE_TOKEN_ADDRESS`, `VITE_DIVISO_DISTRIBUTOR_ADDRESS`, `VITE_DIVISO_DISTRIBUTOR_DEPLOY_BLOCK`, `VITE_DIVISO_SCHEDULER_ADDRESS`, `VITE_DIVISO_SCHEDULER_DEPLOY_BLOCK`, `VITE_ERC8004_IDENTITY`, `VITE_ERC8004_REPUTATION`, `VITE_KEEPER_AGENT_ID`. Validate them at startup, and show a clear "not configured" screen if any are missing or invalid. Never crash.
 - **Exact bigint math** for every amount (6 decimals). Parse user input with `parseUnits`, never floats. Put the shared allocation math in `src/lib/allocation.ts` and make it match the contract exactly, with tests.
 - **Pages:**
   1. **Landing:** hero ("Pay everyone. In one move."), how it works, a live example, the trust points (non-custodial, atomic, ERC-8004 keeper).
@@ -108,7 +110,7 @@ Split lets teams, DAOs, freelancers and businesses pay many people in tUSD8 with
   10. **Agent `/agent`:** the keeper's ERC-8004 identity, registration JSON, wallet, executed-payment count and reputation.
   11. **Deploy `/deploy`:** deploy both contracts from the connected wallet with embedded bytecode. Show the bytecode keccak256 hash, the constructor argument (tUSD8 address), the network and a gas estimate. After deploying, read back `token()`, the counters and the code, and print the `.env` lines to copy.
 - **UX quality:** a wrong-network banner with "Switch to Aevum" (`wallet_addEthereumChain`), human-readable decoded revert errors, receipt timeouts with retry, honest RPC-error states (never show an empty list as "no activity" when the read failed), and mobile layout.
-- **Visual design:** light, warm, premium. Use one wine/maroon brand colour (#641532) on soft off-white, rounded cards, Inter or Manrope, and a simple "S" logomark.
+- **Visual design:** light, warm, premium. Use one wine/maroon brand colour (#641532) on soft off-white, rounded cards, Inter or Manrope, and the "D" logomark.
 - **Tests:** vitest for allocation math, schedule date math (monthly clamp, DST), validation, config parsing, the chunked log reader, and that the embedded bytecode keccak matches the compiled artifact. Also lint, typecheck and build must be clean.
 
 **CHECKPOINT 2:** the app running locally against Anvil (Shanghai) with the full flow working end-to-end. Show me how to run it.
@@ -124,7 +126,7 @@ Split lets teams, DAOs, freelancers and businesses pay many people in tUSD8 with
   Never log the key. Redact errors.
 - Signs as the keeper wallet whose address is the ERC-8004 agent wallet.
 - Runs on **GitHub Actions**: `workflow_dispatch` with a `dry_run` input, plus `cron */5` as a backup, `concurrency: keeper`, a 4-minute timeout, and **installs only `scripts/`** (a tiny package.json with viem) so each run takes seconds. GitHub cron is unreliable, so document triggering `workflow_dispatch` every minute from **cron-job.org** with a fine-grained PAT (Actions read and write, this repo only).
-- Env: `KEEPER_PRIVATE_KEY` (secret), `RPC_URL` (optional secret), `SCHEDULED_SPLIT_ADDRESS` (variable).
+- Env: `KEEPER_PRIVATE_KEY` (secret), `RPC_URL` (optional secret), `DIVISO_SCHEDULER_ADDRESS` (variable).
 - `docs/KEEPER.md`: setup for a beginner (create the keeper wallet, fund it with tQDAY from the faucet, add secrets and variables, set up cron-job.org, read the logs).
 
 ## 6. Deployment and proof (I sign everything)
@@ -146,7 +148,7 @@ Split lets teams, DAOs, freelancers and businesses pay many people in tUSD8 with
 
 ## 7. Docs and submission package
 
-- `README.md`: what Split is, the problem, how it works, the features, the architecture diagram (mermaid), a **QDay/Aevum integration** section (tUSD8, permit, ERC-8004 registries and agentId, Multicall3, chunked logs, Shanghai), contract addresses with explorer links, proof txs, the live URL, how to run, how to test, and license and credits.
+- `README.md`: what Diviso is, the problem, how it works, the features, the architecture diagram (mermaid), a **QDay/Aevum integration** section (tUSD8, permit, ERC-8004 registries and agentId, Multicall3, chunked logs, Shanghai), contract addresses with explorer links, proof txs, the live URL, how to run, how to test, and license and credits.
 - `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/KEEPER.md`, `docs/ERC8004.md`, `docs/TESTNET_PROOF.md` (verified hashes only), `docs/REQUIREMENTS.md` (each challenge requirement mapped to evidence, with status), `docs/DEMO_SCRIPT.md` (a 3–5 minute video plan that shows each piece of evidence), `docs/SUBMISSION.md` (the DoraHacks text: a short pitch, a long description with Problem / How it works / Key features / Tech stack / Aevum integration / ERC-8004, the addresses, one example tx with an explorer link, and the repo and demo links).
 - The submission must include the challenge's required evidence: contract addresses on chain 44005 with explorer links, a link to the exact deployed commit, several tx hashes showing the app working, and a demo video or live URL. Re-read the DoraHacks rules and add anything else they require.
 
