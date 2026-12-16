@@ -36,3 +36,6 @@ jobs:
           TX_HASHES: ${{ inputs.hashes }}
           CONTRACTS: ${{ inputs.contracts }}
         run: bun run scripts/verify-mainnet-txs.ts
+      - name: Balances and schedules (mainnet + testnet)
+        timeout-minutes: 2
+        run: bun run scripts/check-balances.ts
